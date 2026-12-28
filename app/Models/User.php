@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -122,5 +124,30 @@ class User extends Authenticatable implements PasskeyUser
     public function userBadges(): HasMany
     {
         return $this->hasMany(UserBadge::class, 'user_id');
+    }
+
+    public function getAvatarAttribute(?string $value): ?string
+    {
+        if (!$value || $value === 'null') {
+            return null;
+        }
+
+        if (Str::startsWith($value, ['http://', 'https://'])) {
+            return $value;
+        }
+
+        if (Str::startsWith($value, ['/storage/', 'storage/'])) {
+            return url(ltrim($value, '/'));
+        }
+
+        $path = Str::startsWith($value, 'img/profile/') ? $value : 'img/profile/' . ltrim($value, '/');
+
+        if (Storage::disk('public')->exists($path)) {
+            return url('storage/' . ltrim($path, '/'));
+        }
+
+        $centralHost = rtrim(env('CENTRAL_HOST_URL', url('/')), '/');
+
+        return $centralHost . '/storage/' . ltrim($path, '/');
     }
 }

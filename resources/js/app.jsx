@@ -30,13 +30,13 @@ createInertiaApp({
   withApp(app) {
     return (
       <AppContextProvider>
-      <TooltipProvider delayDuration={0}>
-        {app}
-        <Toaster />
-      </TooltipProvider>
+        <TooltipProvider delayDuration={0}>
+          {app}
+          <Toaster />
+        </TooltipProvider>
       </AppContextProvider>
 
-      )
+    )
 
       ;
 
@@ -44,7 +44,7 @@ createInertiaApp({
   progress: {
     color: '#4B5563'
   }
+}).then(() => {
+  // This will set light / dark mode after hydration.
+  initializeTheme();
 });
-
-// This will set light / dark mode on load...
-initializeTheme();

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 
 
@@ -37,16 +37,28 @@ const getStoredAppearance = () => {
   return localStorage.getItem('appearance') || 'system';
 };
 
-const isDarkMode = (appearance) => {
-  return appearance === 'dark' || appearance === 'system' && prefersDark();
+const isDarkMode = (appearance, resolveSystem = true) => {
+  if (appearance === 'dark') {
+    return true;
+  }
+
+  if (appearance === 'light') {
+    return false;
+  }
+
+  if (resolveSystem && prefersDark()) {
+    return true;
+  }
+
+  return false;
 };
 
-const applyTheme = (appearance) => {
+const applyTheme = (appearance, resolveSystem = true) => {
   if (typeof document === 'undefined') {
     return;
   }
 
-  const isDark = isDarkMode(appearance);
+  const isDark = isDarkMode(appearance, resolveSystem);
 
   document.documentElement.classList.toggle('dark', isDark);
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
@@ -82,6 +94,7 @@ export function initializeTheme() {
 
   currentAppearance = getStoredAppearance();
   applyTheme(currentAppearance);
+  notify();
 
   // Set up system theme change listener
   mediaQuery()?.addEventListener('change', handleSystemThemeChange);
@@ -94,9 +107,15 @@ export function useAppearance() {
     () => 'system'
   );
 
-  const resolvedAppearance = isDarkMode(appearance) ?
-  'dark' :
-  'light';
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  const resolvedAppearance = isDarkMode(appearance, isHydrated)
+    ? 'dark'
+    : 'light';
 
   const updateAppearance = (mode) => {
     currentAppearance = mode;

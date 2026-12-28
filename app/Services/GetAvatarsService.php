@@ -34,7 +34,6 @@ class GetAvatarsService
             log($th->getCode() . " : " . $th->getMessage());
             return false;
         }
-
         $contents = base64_decode($avatar->body(), true);
         if ($contents !== false && $contents !== '') {
             Storage::disk("public")->put($localPath, $contents);

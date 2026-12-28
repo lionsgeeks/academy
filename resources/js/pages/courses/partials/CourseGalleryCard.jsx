@@ -6,6 +6,7 @@ import { CountBadge, CourseQuickActions } from './CourseCard';
 
 export default function CourseGalleryCard({
     course,
+    canManage = true,
     onOpenMenu,
     onOpenMenuFromButton,
     onReview,
@@ -15,17 +16,19 @@ export default function CourseGalleryCard({
     return (
         <article
             className="group relative overflow-hidden rounded-lg border border-border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-alpha/60 hover:shadow-[0_18px_45px_rgba(0,0,0,0.22)]"
-            onContextMenu={onOpenMenu}
+            onContextMenu={canManage ? onOpenMenu : undefined}
         >
             <div className="relative border-b border-border/70 bg-muted/20 p-2">
                 <BannerVisual
                     imageUrl={course.thumbnail_url}
                     className="h-36 rounded-md"
                 />
-                <CourseQuickActions
-                    onReview={onReview}
-                    onOpenMenu={onOpenMenuFromButton}
-                />
+                {canManage && (
+                    <CourseQuickActions
+                        onReview={onReview}
+                        onOpenMenu={onOpenMenuFromButton}
+                    />
+                )}
             </div>
             <Link
                 href={`/courses/${course.id}`}
@@ -84,11 +87,7 @@ export default function CourseGalleryCard({
                         icon={<BookOpen className="size-4 text-alpha" />}
                         value={course.topics_count ?? 0}
                         label={
-                            <TransText
-                                en="topics"
-                                fr="topics"
-                                ar="topics"
-                            />
+                            <TransText en="topics" fr="topics" ar="topics" />
                         }
                     />
                 </div>

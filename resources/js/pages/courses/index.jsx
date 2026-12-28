@@ -49,7 +49,7 @@ const readCatalogPreferences = () => {
     }
 };
 
-export default function CoursesIndex({ courses = [] }) {
+export default function CoursesIndex({ courses = [], canManage = true }) {
     const [storedPreferences] = useState(readCatalogPreferences);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingCourse, setEditingCourse] = useState(null);
@@ -221,12 +221,16 @@ export default function CoursesIndex({ courses = [] }) {
     const renderCourse = (course) => {
         const cardProps = {
             course,
+            canManage,
             statusLabel: courseStatusLabel,
             statusStyles: courseStatusStyles,
-            onOpenMenu: (event) => openCourseMenu(event, course),
-            onOpenMenuFromButton: (event) =>
-                openCourseMenuFromButton(event, course),
-            onReview: () => openReviewModal(course),
+            onOpenMenu: canManage
+                ? (event) => openCourseMenu(event, course)
+                : undefined,
+            onOpenMenuFromButton: canManage
+                ? (event) => openCourseMenuFromButton(event, course)
+                : undefined,
+            onReview: canManage ? () => openReviewModal(course) : undefined,
         };
 
         return viewMode === 'cards' ? (
@@ -247,19 +251,33 @@ export default function CoursesIndex({ courses = [] }) {
         >
             <Head title="Courses" />
 
-            <div className="min-h-screen bg-light dark:bg-dark p-4 md:p-6">
-                <CoursesHeader stats={stats} onCreate={openCreateModal} />
+            <div
+                className={
+                    canManage
+                        ? 'min-h-screen bg-light p-4 md:p-6 dark:bg-dark'
+                        : 'space-y-6'
+                }
+            >
+                <CoursesHeader
+                    stats={stats}
+                    onCreate={openCreateModal}
+                    canManage={canManage}
+                />
                 <Banner
                     illustration={illustration}
                     size={400}
                     title="Courses"
-                    description="Manage reusable courses before assigning them to promotions."
+                    description={
+                        canManage
+                            ? 'Manage reusable courses before assigning them to promotions.'
+                            : 'Select a course to follow its interactive concept roadmap.'
+                    }
                 />
-
 
                 <CoursesCatalog
                     courses={courses}
                     visibleCourses={visibleCourses}
+                    canManage={canManage}
                     viewMode={viewMode}
                     sortValue={sortValue}
                     statusFilter={statusFilter}
@@ -272,80 +290,99 @@ export default function CoursesIndex({ courses = [] }) {
                 />
             </div>
 
-            <CourseModal
-                open={modalOpen}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        closeCourseModal();
-                    } else {
-                        setModalOpen(true);
-                    }
-                }}
-                form={form}
-                isEditing={isEditing}
-                onSubmit={submitCourse}
-                onUpdateField={updateField}
-            />
-
-            <CourseActionsMenu
-                menu={courseMenu}
-                onClose={() => setCourseMenu(null)}
-                onReview={(course) => openReviewModal(course)}
-                onEdit={(course) => openEditModal(course)}
-                onDraft={(course) => updateCourseStatus(course, 'draft')}
-                onPublish={(course) => updateCourseStatus(course, 'assigned')}
-                onArchive={(course) => updateCourseStatus(course, 'archived')}
-                onDelete={(course) => {
-                    setCourseMenu(null);
-                    setCourseToDelete(course);
-                }}
-            />
-
-            <DeleteModal
-                open={Boolean(courseToDelete)}
-                onOpenChange={(open) => !open && setCourseToDelete(null)}
-                title={
-                    <TransText
-                        en="Delete course"
-                        fr="Delete course"
-                        ar="Delete course"
+            {canManage && (
+                <>
+                    <CourseModal
+                        open={modalOpen}
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                closeCourseModal();
+                            } else {
+                                setModalOpen(true);
+                            }
+                        }}
+                        form={form}
+                        isEditing={isEditing}
+                        onSubmit={submitCourse}
+                        onUpdateField={updateField}
                     />
-                }
-                description={
-                    <>
-                        <TransText en="Delete" fr="Delete" ar="Delete" /> "
-                        {courseToDelete?.title ?? (
-                            <TransText
-                                en="this course"
-                                fr="this course"
-                                ar="this course"
-                            />
-                        )}
-                        "?{' '}
-                        <TransText
-                            en="This action cannot be undone."
-                            fr="This action cannot be undone."
-                            ar="This action cannot be undone."
-                        />
-                    </>
-                }
-                confirmLabel={
-                    <TransText en="Delete" fr="Delete" ar="Delete" />
-                }
-                cancelLabel={
-                    <TransText en="Cancel" fr="Cancel" ar="Cancel" />
-                }
-                loading={deleteProcessing}
-                onConfirm={deleteCourse}
-            />
 
-            <CourseReviewModal
-                course={courseToReview}
-                open={Boolean(courseToReview)}
-                onOpenChange={(open) => !open && setCourseToReview(null)}
-                statusLabel={courseStatusLabel}
-                statusStyles={courseStatusStyles}
-            />
+                    <CourseActionsMenu
+                        menu={courseMenu}
+                        onClose={() => setCourseMenu(null)}
+                        onReview={(course) => openReviewModal(course)}
+                        onEdit={(course) => openEditModal(course)}
+                        onDraft={(course) =>
+                            updateCourseStatus(course, 'draft')
+                        }
+                        onPublish={(course) =>
+                            updateCourseStatus(course, 'assigned')
+                        }
+                        onArchive={(course) =>
+                            updateCourseStatus(course, 'archived')
+                        }
+                        onDelete={(course) => {
+                            setCourseMenu(null);
+                            setCourseToDelete(course);
+                        }}
+                    />
+
+                    <DeleteModal
+                        open={Boolean(courseToDelete)}
+                        onOpenChange={(open) =>
+                            !open && setCourseToDelete(null)
+                        }
+                        title={
+                            <TransText
+                                en="Delete course"
+                                fr="Delete course"
+                                ar="Delete course"
+                            />
+                        }
+                        description={
+                            <>
+                                <TransText
+                                    en="Delete"
+                                    fr="Delete"
+                                    ar="Delete"
+                                />{' '}
+                                "
+                                {courseToDelete?.title ?? (
+                                    <TransText
+                                        en="this course"
+                                        fr="this course"
+                                        ar="this course"
+                                    />
+                                )}
+                                "?{' '}
+                                <TransText
+                                    en="This action cannot be undone."
+                                    fr="This action cannot be undone."
+                                    ar="This action cannot be undone."
+                                />
+                            </>
+                        }
+                        confirmLabel={
+                            <TransText en="Delete" fr="Delete" ar="Delete" />
+                        }
+                        cancelLabel={
+                            <TransText en="Cancel" fr="Cancel" ar="Cancel" />
+                        }
+                        loading={deleteProcessing}
+                        onConfirm={deleteCourse}
+                    />
+
+                    <CourseReviewModal
+                        course={courseToReview}
+                        open={Boolean(courseToReview)}
+                        onOpenChange={(open) =>
+                            !open && setCourseToReview(null)
+                        }
+                        statusLabel={courseStatusLabel}
+                        statusStyles={courseStatusStyles}
+                    />
+                </>
+            )}
         </AppLayout>
     );
 }
