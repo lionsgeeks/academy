@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['student_id', 'lesson_id', 'completed_at'])]
+#[Fillable(['student_id', 'lesson_id', 'completed_at', 'xp_earned'])]
 class LessonCompletion extends Model
 {
     public function student(): BelongsTo
@@ -17,5 +17,13 @@ class LessonCompletion extends Model
     public function lesson(): BelongsTo
     {
         return $this->belongsTo(Lesson::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'completed_at' => 'datetime',
+            'xp_earned' => 'integer',
+        ];
     }
 }

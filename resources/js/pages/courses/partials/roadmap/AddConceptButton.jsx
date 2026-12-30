@@ -39,7 +39,7 @@ export default function AddConceptButton({ position, onAdd, index = 0 }) {
                     type="button"
                     onClick={onAdd}
                     aria-label="Add concept"
-                    className="flex size-[66px] cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-alpha/50 bg-alpha/5 text-alpha shadow-sm transition-colors duration-150 hover:border-alpha hover:bg-alpha/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-alpha/50"
+                    className="flex size-[66px] cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-alpha/50 bg-alpha/5 text-alpha shadow-sm transition-colors duration-150 hover:border-alpha hover:bg-alpha/15 focus-visible:ring-2 focus-visible:ring-alpha/50 focus-visible:outline-none"
                     variants={buttonVariants}
                     initial="rest"
                     whileHover="hover"
@@ -48,7 +48,11 @@ export default function AddConceptButton({ position, onAdd, index = 0 }) {
                 >
                     <motion.span
                         variants={iconVariants}
-                        transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+                        transition={{
+                            type: 'spring',
+                            stiffness: 400,
+                            damping: 18,
+                        }}
                     >
                         <Plus className="size-5" />
                     </motion.span>

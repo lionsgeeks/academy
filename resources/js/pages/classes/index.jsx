@@ -11,7 +11,7 @@ const Classes = ({ items, coaches }) => {
     const [field, setField] = useState('all');
     const [data, setData] = useState(items);
 
-    const promos = [0, 1, 2, 3, 4, 5];
+    const promos = [0, 1, 2, 3, 4, 5];f
     const specialty = ['all', 'coding', 'media'];
     const [promo, setPromo] = useState('all');
     const [coach, setCoach] = useState('all');

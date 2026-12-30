@@ -19,4 +19,9 @@ class Lesson extends Model
     {
         return $this->hasMany(LessonCompletion::class);
     }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(LessonNote::class);
+    }
 }

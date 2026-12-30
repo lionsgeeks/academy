@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\User;
+use App\Services\ConceptProgressionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -15,19 +16,31 @@ use Inertia\Response;
 
 class CourseController extends Controller
 {
+    public function __construct(
+        private readonly ConceptProgressionService $progression,
+    ) {}
+
     public function index(Request $request): Response
     {
-        $this->ensureCanManageCourses($request);
-        $manager = $this->courseManager($request);
+        $canManage = $this->canManageCourses($request);
+        $manager = $canManage ? $this->courseManager($request) : null;
+
+        $coursesQuery = Course::query()
+            ->with('creator:id,name')
+            ->withCount([
+                'concepts',
+                'topics',
+            ]);
+
+        if ($canManage && $manager) {
+            $coursesQuery->where('created_by', $manager->id);
+        } else {
+            $this->progression->scopeCoursesForStudent($coursesQuery, $request->user());
+        }
 
         return Inertia::render('courses/index', [
-            'courses' => Course::query()
-                ->with('creator:id,name')
-                ->withCount([
-                    'concepts',
-                    'topics',
-                ])
-                ->where('created_by', $manager->id)
+            'canManage' => $canManage,
+            'courses' => $coursesQuery
                 ->latest()
                 ->get($this->courseQueryColumns())
                 ->map(function (Course $course): array {
@@ -124,10 +137,16 @@ class CourseController extends Controller
         return $data;
     }
 
-    private function ensureCanManageCourses(Request $request): void
+    private function canManageCourses(Request $request): bool
     {
         $manager = $this->courseManager($request);
-        abort_unless($this->userHasAnyRole($manager, ['admin', 'coach']), 403);
+
+        return $this->userHasAnyRole($manager, ['admin', 'super_admin', 'coach']);
+    }
+
+    private function ensureCanManageCourses(Request $request): void
+    {
+        abort_unless($this->canManageCourses($request), 403);
     }
 
     private function ensureOwnsCourse(Request $request, Course $course): void

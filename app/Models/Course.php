@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['created_by', 'title', 'slug', 'description', 'thumbnail_url', 'content_types', 'status', 'estimated_duration_days'])]
 class Course extends Model
@@ -20,6 +21,16 @@ class Course extends Model
     public function concepts(): HasMany
     {
         return $this->hasMany(Concept::class);
+    }
+
+    public function weekPlans(): HasMany
+    {
+        return $this->hasMany(WeekPlan::class);
+    }
+
+    public function activeWeekPlan(): HasOne
+    {
+        return $this->hasOne(WeekPlan::class)->where('is_active', true)->latestOfMany('id');
     }
 
     public function topics(): HasManyThrough

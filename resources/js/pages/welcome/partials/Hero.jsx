@@ -62,9 +62,9 @@ function HeroIllustration() {
                     shouldReduceMotion
                         ? undefined
                         : {
-                              scale: [1, 1.08, 1],
-                              opacity: [0.5, 0.8, 0.5],
-                          }
+                            scale: [1, 1.08, 1],
+                            opacity: [0.5, 0.8, 0.5],
+                        }
                 }
                 transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
             />

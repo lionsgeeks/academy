@@ -3,10 +3,15 @@
 namespace App\Services\Exercises;
 
 use App\Models\ExerciseAttempt;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class BrowserExerciseCorrectionService
 {
+    public function __construct(
+        private readonly ?ExerciseAttemptSubmissionSyncService $submissionSync = null,
+    ) {}
+
     public function correct(ExerciseAttempt $attempt): ExerciseAttempt
     {
         $attempt->loadMissing('exercise');
@@ -98,21 +103,34 @@ class BrowserExerciseCorrectionService
         );
 
         $passed = $score >= $exercise->passing_score;
+        $syncService = $this->submissionSync ?? app(ExerciseAttemptSubmissionSyncService::class);
 
-        $attempt->forceFill([
-            'status' => 'completed',
-            'score' => $score,
-            'passed' => $passed,
-            'feedback' => [
-                'earned_points' => $earnedPoints,
-                'total_points' => $totalPoints,
-                'checks' => $results,
-            ],
-            'started_at' => $attempt->started_at ?? now(),
-            'completed_at' => now(),
-            'failure_reason' => null,
-        ])->save();
+        return DB::transaction(function () use (
+            $attempt,
+            $score,
+            $passed,
+            $earnedPoints,
+            $totalPoints,
+            $results,
+            $syncService,
+        ): ExerciseAttempt {
+            $attempt->forceFill([
+                'status' => 'completed',
+                'score' => $score,
+                'passed' => $passed,
+                'feedback' => [
+                    'earned_points' => $earnedPoints,
+                    'total_points' => $totalPoints,
+                    'checks' => $results,
+                ],
+                'started_at' => $attempt->started_at ?? now(),
+                'completed_at' => now(),
+                'failure_reason' => null,
+            ])->save();
 
-        return $attempt->fresh();
+            $syncService->sync($attempt);
+
+            return $attempt->fresh();
+        });
     }
 }

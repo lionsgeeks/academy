@@ -2,6 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Concept;
+use App\Models\CourseEnrollment;
+use App\Models\Lesson;
+use App\Models\LessonCompletion;
+use App\Services\ConceptProgressionService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,12 +40,82 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $roles = $user && method_exists($user, 'roleNames')
+            ? $user->roleNames()
+            : [];
+
+        $isStaff = $user !== null
+            && method_exists($user, 'hasAnyRole')
+            && $user->hasAnyRole(['admin', 'super_admin', 'coach']);
+        $isStudentView = $user !== null && in_array('student', $roles, true) && ! $isStaff;
+        $shouldComputeStudentMomentum = $isStudentView;
+
+        $studentMomentum = null;
+        if ($shouldComputeStudentMomentum) {
+            $completedLessonsCount = LessonCompletion::query()
+                ->where('student_id', $user->id)
+                ->count();
+
+            $enrolledCourseIds = CourseEnrollment::query()
+                ->where('course_enrollments.student_id', $user->id)
+                ->join('course_promotions', 'course_enrollments.course_promotion_id', '=', 'course_promotions.id')
+                ->pluck('course_promotions.course_id')
+                ->unique();
+
+            $conceptsQuery = Concept::query()
+                ->whereHas('course', function ($query) use ($user) {
+                    app(ConceptProgressionService::class)->scopeCoursesForStudent($query, $user);
+                })
+                ->with(['topics.lessons:id,topic_id']);
+
+            $concepts = $conceptsQuery->get(['id', 'course_id']);
+            $allLessonIds = $concepts
+                ->flatMap(fn (Concept $concept) => $concept->topics->flatMap(
+                    fn ($topic) => $topic->lessons->pluck('id'),
+                ))
+                ->unique();
+
+            $completedLessonMap = $allLessonIds->isNotEmpty()
+                ? LessonCompletion::query()
+                    ->where('student_id', $user->id)
+                    ->whereIn('lesson_id', $allLessonIds)
+                    ->pluck('lesson_id')
+                    ->flip()
+                : collect();
+
+            $completedConceptsCount = $concepts->filter(function (Concept $concept) use ($completedLessonMap): bool {
+                $lessons = $concept->topics->flatMap(fn ($topic) => $topic->lessons);
+
+                return $lessons->isNotEmpty()
+                    && $lessons->every(fn (Lesson $lesson) => $completedLessonMap->has($lesson->id));
+            })->count();
+
+            $totalConceptsCount = $concepts->count();
+            $overallPercent = $allLessonIds->isNotEmpty()
+                ? (int) round(($completedLessonMap->count() / $allLessonIds->count()) * 100)
+                : ($totalConceptsCount > 0
+                    ? (int) round(($completedConceptsCount / $totalConceptsCount) * 100)
+                    : 0);
+
+            $studentMomentum = [
+                'completed_lessons' => $completedLessonsCount,
+                'completed_concepts' => $completedConceptsCount,
+                'total_concepts' => $totalConceptsCount,
+                'overall_progress' => $overallPercent,
+                'total_xp' => app(ConceptProgressionService::class)->calculateStudentTotalXp($user->id),
+            ];
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'roles' => $roles,
             ],
+            'isStudentView' => $isStudentView,
+            'studentMomentum' => $studentMomentum,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

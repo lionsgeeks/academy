@@ -6,6 +6,7 @@ import { Link } from '@inertiajs/react';
 
 export default function CourseCard({
     course,
+    canManage = true,
     onOpenMenu,
     onOpenMenuFromButton,
     onReview,
@@ -15,7 +16,7 @@ export default function CourseCard({
     return (
         <article
             className="group relative overflow-hidden rounded-lg border border-border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-alpha/60 hover:shadow-[0_18px_45px_rgba(0,0,0,0.22)]"
-            onContextMenu={onOpenMenu}
+            onContextMenu={canManage ? onOpenMenu : undefined}
         >
             <div className="absolute inset-y-0 left-0 w-1 bg-alpha opacity-80" />
             <div className="grid sm:grid-cols-[1fr_34%]">
@@ -97,10 +98,12 @@ export default function CourseCard({
                         imageUrl={course.thumbnail_url}
                         className="h-44 rounded-md"
                     />
-                    <CourseQuickActions
-                        onReview={onReview}
-                        onOpenMenu={onOpenMenuFromButton}
-                    />
+                    {canManage && (
+                        <CourseQuickActions
+                            onReview={onReview}
+                            onOpenMenu={onOpenMenuFromButton}
+                        />
+                    )}
                 </div>
             </div>
         </article>

@@ -12,6 +12,7 @@ import EmptyFilter from './EmptyFilter';
 export default function CoursesCatalog({
     courses,
     visibleCourses,
+    canManage = true,
     viewMode,
     sortValue,
     statusFilter,
@@ -23,7 +24,7 @@ export default function CoursesCatalog({
     renderCourse,
 }) {
     return (
-        <section className="overflow-hidden rounded-lg border border-border  shadow-xs">
+        <section className="overflow-hidden rounded-lg border border-border shadow-xs">
             <div className="flex flex-col justify-between gap-4 border-b border-border p-5 lg:flex-row lg:items-center">
                 <div>
                     <h2 className="text-lg font-semibold text-foreground">
@@ -36,18 +37,32 @@ export default function CoursesCatalog({
                     <p className="text-sm text-muted-foreground">
                         {visibleCourses.length} / {courses.length}{' '}
                         <TransText
-                            en="courses ready to manage."
-                            fr="courses ready to manage."
-                            ar="courses ready to manage."
+                            en={
+                                canManage
+                                    ? 'courses ready to manage.'
+                                    : 'courses available to explore.'
+                            }
+                            fr={
+                                canManage
+                                    ? 'courses ready to manage.'
+                                    : 'courses available to explore.'
+                            }
+                            ar={
+                                canManage
+                                    ? 'courses ready to manage.'
+                                    : 'courses available to explore.'
+                            }
                         />
                     </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <CourseFilters
-                        value={statusFilter}
-                        options={courseFilterOptions}
-                        onChange={onStatusFilterChange}
-                    />
+                    {canManage && (
+                        <CourseFilters
+                            value={statusFilter}
+                            options={courseFilterOptions}
+                            onChange={onStatusFilterChange}
+                        />
+                    )}
                     <SortViewMenu
                         sortOptions={courseSortOptions}
                         sortValue={sortValue}
@@ -63,18 +78,10 @@ export default function CoursesCatalog({
                             />
                         }
                         sortLabel={
-                            <TransText
-                                en="Sort By"
-                                fr="Sort By"
-                                ar="Sort By"
-                            />
+                            <TransText en="Sort By" fr="Sort By" ar="Sort By" />
                         }
                         viewLabel={
-                            <TransText
-                                en="View As"
-                                fr="View As"
-                                ar="View As"
-                            />
+                            <TransText en="View As" fr="View As" ar="View As" />
                         }
                         resetLabel={
                             <TransText
@@ -89,7 +96,7 @@ export default function CoursesCatalog({
             </div>
 
             {courses.length === 0 ? (
-                <EmptyCourses onCreate={onCreate} />
+                <EmptyCourses onCreate={onCreate} canManage={canManage} />
             ) : visibleCourses.length === 0 ? (
                 <EmptyFilter />
             ) : (

@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { Calendar, Clock, Pencil, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getConceptIconComponent } from './conceptHelpers';
 
 function formatDate(dateStr) {
     if (!dateStr) return null;
@@ -43,6 +44,8 @@ export default function ConceptDetailsCard({ concept, conceptIndex, onClose, onE
     const updatedIsDifferent =
         concept?.updated_at && concept?.created_at && concept.updated_at !== concept.created_at;
 
+    const IconComponent = getConceptIconComponent(concept?.emoji, concept, conceptIndex);
+
     return (
         <AnimatePresence>
             {concept && (
@@ -69,11 +72,11 @@ export default function ConceptDetailsCard({ concept, conceptIndex, onClose, onE
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.15 }}
                     >
-                        {/* Header — emoji, title, order/type, close */}
+                        {/* Header — icon, title, order/type, close */}
                         <div className="flex items-start justify-between gap-3 p-4 pb-3">
                             <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background/60 text-2xl">
-                                    {concept.emoji || '📚'}
+                                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background/60 text-alpha">
+                                    <IconComponent className="size-6" />
                                 </div>
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-semibold text-foreground">
